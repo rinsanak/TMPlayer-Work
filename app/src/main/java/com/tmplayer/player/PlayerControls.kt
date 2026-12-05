@@ -1066,9 +1066,6 @@ class PlayerControls(
     private fun renderProgress() {
         val exo = player() ?: return
         val duration = exo.duration.takeIf { it > 0 } ?: 0L
-        edgeRemaining.text = if (duration > 0) {
-            "-" + Translator.messages.formatter.clock((duration - position).coerceAtLeast(0))
-        } else ""
         if (chapters.isNotEmpty() && duration != marksFor) renderMarks()
         timeBar.setDuration(duration)
         timeBar.setBufferedPosition(exo.bufferedPosition)
@@ -1083,6 +1080,9 @@ class PlayerControls(
     private fun renderClock(position: Long) {
         val exo = player() ?: return
         val duration = exo.duration.takeIf { it > 0 } ?: 0L
+        edgeRemaining.text = if (duration > 0) {
+            "-" + Translator.messages.formatter.clock((duration - position).coerceAtLeast(0L))
+        } else ""
         if (isTv) {
             val end = if (showRemaining && duration > 0) {
                 "-" + Translator.messages.formatter.clock((duration - position).coerceAtLeast(0))
