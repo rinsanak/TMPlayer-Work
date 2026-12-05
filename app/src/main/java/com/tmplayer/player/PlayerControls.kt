@@ -779,10 +779,10 @@ class PlayerControls(
     /** The line under the title as [setTitle] last wrote it. */
     private var detail = ""
 
-    fun setTitle(name: String, detail: String) {
+    fun setTitle(name: String, detail: String, episodeLabel: String? = null) {
         this.detail = detail
         topTitle.text = name
-        edgeTitle.text = name
+        edgeTitle.text = listOfNotNull(name, episodeLabel?.takeIf { it.isNotBlank() }).joinToString("  ·  ")
         topSubtitle.text = detail
         topSubtitle.visibility = if (detail.isBlank()) View.GONE else View.VISIBLE
         title.visibility = View.GONE

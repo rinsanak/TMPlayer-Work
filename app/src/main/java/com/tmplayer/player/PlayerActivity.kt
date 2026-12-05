@@ -2470,7 +2470,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             // The chat, as YouTube names the channel: the length and size belong in Playback details.
             chatTitle.ifBlank { mediaSubtitle }.takeIf { it.isNotBlank() },
         ).joinToString("  ·  ")
-        controls?.setTitle(name, detail)
+        controls?.setTitle(name, detail, episode?.label)
     }
 
     /**
