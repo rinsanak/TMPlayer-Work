@@ -28,6 +28,32 @@ The APK is written under `app/build/outputs/apk/`. A build without Telegram cred
 but Telegram sign-in is unavailable. This repository's fork setup and remaining owner steps are
 tracked in [docs/TG-STREAM-PLAN.md](docs/TG-STREAM-PLAN.md).
 
+## TG Stream Android releases
+
+Develop TG Stream on `tg-stream-rebrand`. The application ID is `com.rinsanak.tgstream`.
+Android CI is `.github/workflows/ci.yml`; signed Android releases use
+`.github/workflows/release.yml` and the version in `.github/tg-stream-build-request`.
+The release workflow automatically publishes after its signing, APK identity and CI gates pass.
+
+Signing material is restored from the existing GitHub `release` environment secrets:
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `TG_API_ID` and `TG_API_HASH`.
+Never replace the signing key or put secret values in project documentation.
+The expected certificate SHA-256 is
+`3580acc62809ab114ccb00d567d24fe3b2aee2cc4f1aa02e2d5242ae27119686`.
+The [beta 6 signed release run](https://github.com/rinsanak/TMPlayer-Work/actions/runs/44881773158)
+passed both signing-key restoration and real APK certificate/identity verification.
+This establishes that the existing workflow signed that APK successfully. The offline keystore
+backup location remains unverified; it is a separate recovery concern.
+
+Test releases appear in the updater when Get test versions is enabled. Stable updates use
+`latest.json`; prereleases are discovered through this repository's GitHub releases API.
+CI passed for the next update's app source at `1753b67f` in
+[run 47522121271](https://github.com/rinsanak/TMPlayer-Work/actions/runs/47522121271).
+Beta 7 release is requested using the existing GitHub signing environment and its certificate
+gate, as authorized by the owner on December 5. The offline backup remains unverified; this
+authorization permits this release without locating it. Publication is pending workflow success.
+See [TV lag progress](docs/TG-STREAM-TV-LAG.md).
+
 ## Upstream and license
 
 This project derives from TMPlayer by dracu-lah. Its source history and copyright notices are
