@@ -80,6 +80,8 @@ class PlayerControls(
 
     private val container: View = root.findViewById(R.id.player_controls)
     private val title: TextView = root.findViewById(R.id.controls_title)
+    private val edgeTitle: TextView = root.findViewById(R.id.player_edge_title)
+    private val edgeRemaining: TextView = root.findViewById(R.id.player_edge_remaining)
     private val subtitle: TextView = root.findViewById(R.id.controls_subtitle)
     private val timeBar: DefaultTimeBar = root.findViewById(R.id.controls_timebar)
     private val clock: TextView = root.findViewById(R.id.controls_clock)
@@ -780,6 +782,7 @@ class PlayerControls(
     fun setTitle(name: String, detail: String) {
         this.detail = detail
         topTitle.text = name
+        edgeTitle.text = name
         topSubtitle.text = detail
         topSubtitle.visibility = if (detail.isBlank()) View.GONE else View.VISIBLE
         title.visibility = View.GONE
@@ -1063,6 +1066,9 @@ class PlayerControls(
     private fun renderProgress() {
         val exo = player() ?: return
         val duration = exo.duration.takeIf { it > 0 } ?: 0L
+        edgeRemaining.text = if (duration > 0) {
+            "-" + Translator.messages.formatter.clock((duration - position).coerceAtLeast(0))
+        } else ""
         if (chapters.isNotEmpty() && duration != marksFor) renderMarks()
         timeBar.setDuration(duration)
         timeBar.setBufferedPosition(exo.bufferedPosition)

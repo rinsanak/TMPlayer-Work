@@ -1044,6 +1044,9 @@ fun rememberHomeRows(
     val rows by produceState(model.lastRows, continueWatching, watchLater, chats, favourites, loaded, recent, partial, fresh, corrections, recentMinStarred, autoFill, stalled, layout, added) {
         // The setting not read yet: nothing is picked, built or fetched (see [layout]).
         val layout = layout ?: return@produceState
+        // Coalesce chat-list and hydration updates before picking chats as well as building rows.
+        // Keep the first content immediate; retain existing rows during subsequent bursts.
+        if (com.tmplayer.ui.theme.Motion.television && value.isNotEmpty()) delay(HomeViewModel.ROWS_SETTLE_MS)
         // Home's chats picked for itself only feed Recently added and the carousel.
         val autoPick = autoFill && layout.needsRecent && added == null
         val chosen = layout.needsRecent && added != null
@@ -1091,7 +1094,7 @@ fun rememberHomeRows(
         val recent = if (stalled) recent ?: emptyList() else recent
         val inputs = listOf(continueWatching, watchLater, home, favourites, loaded, recent, partial, fresh, corrections, recentMinStarred, autoFill, chatsPending, layout, recentFrom, noneChosen)
         if (value.isNotEmpty() && homeMemo.same(homeMemo.built, inputs)) return@produceState
-        if (value.isNotEmpty()) delay(HomeViewModel.ROWS_SETTLE_MS)
+        if (!com.tmplayer.ui.theme.Motion.television && value.isNotEmpty()) delay(HomeViewModel.ROWS_SETTLE_MS)
         val buildStarted = System.nanoTime()
         val built = withContext(Dispatchers.Default) {
             HomeRows.build(
@@ -1191,7 +1194,11 @@ private fun PrefetchHomeArt(rows: List<HomeRow>, model: HomeViewModel) {
             .sortedByDescending { it.logo }
     }
     LaunchedEffect(items) {
-        val gate = Semaphore(PREFETCH_PARALLEL)
+        // Visible tiles already load their own art. Give the TV's first layout priority over
+        // speculative downloads and logo decodes for tiles that are not on screen yet.
+        val television = com.tmplayer.ui.theme.Motion.television
+        if (television) delay(3000)
+        val gate = Semaphore(if (television) 1 else PREFETCH_PARALLEL)
         kotlinx.coroutines.coroutineScope {
             items.forEach { (item, show, logo) ->
                 launch(Dispatchers.IO) {

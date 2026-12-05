@@ -5409,7 +5409,11 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         val exo = player ?: return
         val duration = exo.duration
         val target = (exo.currentPosition + deltaMs).coerceAtLeast(0)
-        exo.seekTo(if (duration > 0) target.coerceAtMost(duration - END_GUARD_MS) else target)
+        // Sync-point rounding can land a backward jump on the same keyframe repeatedly.
+        val previous = exo.seekParameters
+        exo.setSeekParameters(SeekParameters.EXACT)
+        exo.seekTo(if (duration > 0) target.coerceAtMost((duration - END_GUARD_MS).coerceAtLeast(0)) else target)
+        exo.setSeekParameters(previous)
     }
 
     /** The offsets now in force, for the track picker's timing lines. */
