@@ -1411,10 +1411,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      * the failure sheet's two buttons.
      */
     private var openingWatch: Job? = null
-    private var lastProgressAtMs = 0L
+    private val arrival = com.tmplayer.data.ArrivalClock()
+    private var lastProgressAtMs: Long
+        get() = arrival.lastProgressAtMs
+        set(value) { arrival.arrived(value) }
     private var lastDownloadedTotal = 0L
     private var lastProgressBytes = -1L
-    private var lastBufferedMs = -1L
     private var slowStartUp = false
 
     /**
@@ -4298,6 +4300,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             }
             if (!watch.done) watch.reset()
             seekStartedAt = SystemClock.elapsedRealtime()
+            arrival.seeked(seekStartedAt)
             noteSeek(oldPosition.positionMs, newPosition.positionMs)
         }
 
@@ -8175,8 +8178,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     /** See [rebufferWatch]. Ends with the stall, or once the sheet is up. */
     private fun watchRebuffering() {
         if (rebufferWatch?.isActive == true) return
-        lastProgressAtMs = SystemClock.elapsedRealtime()
-        lastBufferedMs = -1L
+        arrival.begin(SystemClock.elapsedRealtime())
         rebufferWatch = lifecycleScope.launch {
             // Telegram's connections reopened once per wait (OpeningStall.NUDGE_MS).
             var nudged = false
@@ -8186,10 +8188,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 if (openingFilm || exo.playbackState != Player.STATE_BUFFERING) return@launch
                 if (lastReaderProgressAt.get() > lastProgressAtMs) noteOpeningProgress()
                 val buffered = exo.bufferedPosition
-                if (buffered > lastBufferedMs) {
-                    if (lastBufferedMs >= 0) noteOpeningProgress()
-                    lastBufferedMs = buffered
-                }
+                if (arrival.sampleBuffered(buffered)) noteOpeningProgress()
                 val local = downloadComplete || downloadedFile != null || (joinedSource != null && joinedAllLocal)
                 // Offline has its own words on the chip, and carries on by itself once back.
                 if (networkOffline) {
@@ -8605,8 +8604,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      */
     private fun watchOpening() {
         if (openingWatch?.isActive == true) return
-        lastProgressAtMs = SystemClock.elapsedRealtime()
-        lastBufferedMs = -1L
+        arrival.begin(SystemClock.elapsedRealtime())
         openingWatch = lifecycleScope.launch {
             // Telegram's connections reopened once per wait (OpeningStall.NUDGE_MS).
             var nudged = false
@@ -8615,10 +8613,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 if (!openingFilm) return@launch
                 if (lastReaderProgressAt.get() > lastProgressAtMs) noteOpeningProgress()
                 val buffered = player?.bufferedPosition ?: -1L
-                if (buffered > lastBufferedMs) {
-                    if (lastBufferedMs >= 0) noteOpeningProgress()
-                    lastBufferedMs = buffered
-                }
+                if (arrival.sampleBuffered(buffered)) noteOpeningProgress()
                 val local = downloadComplete || downloadedFile != null || (joinedSource != null && joinedAllLocal)
                 if (networkOffline) {
                     noteOpeningProgress()
