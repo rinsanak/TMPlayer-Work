@@ -2,6 +2,8 @@
 
 Owner authorized December 12: Home CPU, TV first play, rewind, resume identity, low-memory policy, multiple accounts, integrated VLC, and newer Search/Downloads/TV navigation.
 
+Owner narrowed this request later on December 12: release only the already implemented performance/resume/seek/player-buffer batch. Multiple accounts, VLC, Search/Downloads/navigation and further retained-list/cache changes are excluded from this update. Do not continue those feature ports without a new request.
+
 Source: upstream `d938786d55d3de4d4acf070b6c2e4fe6521b7c2d`. TG baseline: `649301c0c7f0dd9035bbcf61b4faf510306e7376`.
 
 ## Platform behavior and constraints
@@ -34,3 +36,4 @@ Resume IDs reused across sessions; equal filename/size but different duration; r
 - Local `git diff --check` passes. Gradle tests did not start: wrapper distribution download connection refused. No Kotlin/Android compilation or device validation can be claimed.
 - Multi-account/VLC are not implemented yet. Dependency review found account migration/store scoping (`14843d6b1`, `417a1641a`, `f0bfdff9c`, `1f57fd705`, `28ccb6852`, `8b440f5f6`) and engine settings/rules (`8b4984af5`, `11b04409b`) before downstream engine/focus fixes. Direct cherry-picks introduced missing engine/account symbols; those incomplete attempts were aborted, leaving a clean integration checkpoint.
 - Retained-grid/cache limits beyond the player buffer, and Search/Downloads/TV navigation still pending. No build marker, application identity or release workflow changed. No APK is ready from this port.
+- First CI at `947b756d1` stopped before compilation because Kotlin Compose plugin 2.4.21 could not resolve. Maven Central and Gradle Plugin Portal returned HTTP 200 for its marker during release preparation. Beta 9 retries the existing toolchain with focused coverage for the ported rules; no dependency versions changed. Existing GitHub signing environment and pinned APK certificate gate remain authorized. Publication depends on the workflow gates, not this preparation record.
