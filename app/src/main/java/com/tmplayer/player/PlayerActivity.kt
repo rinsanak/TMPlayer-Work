@@ -1449,7 +1449,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         // nothing here is worth restoring: the resume position lives on disk.
         super.onCreate(null)
         languageCodes = lifecycleScope.launch(Dispatchers.Default) {
-            val _ = runCatching { androidx.media3.common.util.Util.normalizeLanguageCode("en") }
+            runCatching { androidx.media3.common.util.Util.normalizeLanguageCode("en") }
         }
         // An update that installs while this is open (picture in picture, the sound playing on)
         // ends the process: the place is written first (HX5).
