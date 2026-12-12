@@ -2070,15 +2070,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private fun targetBufferBytes(): Int {
         val manager = getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
             ?: return LOW_RAM_BUFFER_BYTES
-        val heapMb = manager.memoryClass
-        return when {
-            manager.isLowRamDevice || heapMb < LOW_HEAP_MB -> LOW_RAM_BUFFER_BYTES
-            // A TV stick or box reports a roomy heap but has 1 to 2 GB in all, shared with the
-            // decoder and the picture: 1.27.1's 20 MB played there, the 64 MB that followed lagged.
-            FormFactor.isTv(this) && heapMb < LARGE_HEAP_MB -> LOW_RAM_BUFFER_BYTES
-            heapMb >= LARGE_HEAP_MB -> LARGE_BUFFER_BYTES
-            else -> MID_BUFFER_BYTES
-        }
+        return com.tmplayer.data.MemoryBudget.playerBufferBytes(
+            lowRamDevice = manager.isLowRamDevice,
+            memoryClassMb = manager.memoryClass,
+            tight = com.tmplayer.data.LowEndProbe.isMemoryTight(this),
+            tv = FormFactor.isTv(this),
+        )
     }
 
     /**
@@ -3393,7 +3390,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         // Null on a normal device: NextLib's one thread per core, as before.
         val ffmpegVideoThreads = com.tmplayer.data.LowEndDevice.softwareVideoThreads(
             Runtime.getRuntime().availableProcessors(),
-            com.tmplayer.data.LowEndProbe.isLowEnd(this@PlayerActivity),
+            com.tmplayer.data.LowEndProbe.isMemoryTight(this@PlayerActivity),
         )
         if (ffmpegVideoThreads != null) Log.i(START_TAG, "Low-end device: FFmpeg video decodes on $ffmpegVideoThreads threads")
         val renderers = object : NextRenderersFactory(this@PlayerActivity) {
@@ -3599,7 +3596,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         // fine. There the back buffer is cut to a few seconds: a longer jump back reads the bytes
         // off the disk, where the stream already put them.
         val backBufferMs = if (bufferBytes <= LOW_RAM_BUFFER_BYTES) LOW_RAM_BACK_BUFFER_MS else BACK_BUFFER_MS
-        val loadControl = DefaultLoadControl.Builder()
+        val loadControlDelegate = DefaultLoadControl.Builder()
             .setBufferDurationsMs(BUFFER_MIN_MS, BUFFER_MAX_MS, BUFFER_PLAYBACK_MS, BUFFER_REBUFFER_MS)
             // The same figures again for what Media3 calls local playback. Since 1.9.0 a file://
             // or content:// item gets one second of buffer on the theory that the whole file is
@@ -3672,7 +3669,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         )
 
         return ExoPlayer.Builder(this, renderers)
-            .setLoadControl(loadControl)
+            .setLoadControl(AheadFirstLoadControl(
+                loadControlDelegate,
+                playbackUs = BUFFER_PLAYBACK_MS * 1000L,
+                rebufferUs = BUFFER_REBUFFER_MS * 1000L,
+                ceilingBytes = com.tmplayer.data.MemoryBudget.playerBufferCeiling(bufferBytes, Runtime.getRuntime().maxMemory()),
+            ))
             .setTrackSelector(trackSelector)
             // tdfile:// goes to TDLib; DefaultDataSource sends file:// (a subtitle file loaded from
             // the phone, copied into the cache) to the disk and passes every other scheme down.
